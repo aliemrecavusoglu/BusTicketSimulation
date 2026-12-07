@@ -1,15 +1,18 @@
 using BusTicketSimulation.Core.Interfaces;
+using BusTicketSimulation.Infrastructure.Data;
 using BusTicketSimulation.Infrastructure.Repositories;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using BusTicketSimulation.WebAPI;
 using BusTicketSimulation.WebAPI.Middlewares;
-using System.Runtime.ConstrainedExecution;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using System.Runtime.ConstrainedExecution;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddDbContext<BusTicketSimulation.Infrastructure.Data.AppDbContext>();
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 //Interface ile veritabaný sýnýfýný birbirine baðlar, her HTTP isteðinde yeni bir nesne üretir
 builder.Services.AddScoped<IBusRepository, BusRepository>();
@@ -20,7 +23,8 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 
 
 //JWT Authentication Servisi Kaydý
-var secretKey = builder.Configuration["Jwt:SecretKey"] ?? "BusTicketSimulationSankiKriptoluBirBankaAnahtariGibiCokGizliCokUzunSifre1234567890!";
+var secretKey = builder.Configuration["Jwt:SecretKey"]
+    ?? throw new InvalidOperationException("Jwt:SecretKey bulunamadý! Lütfen User Secrets veya appsettings.json ayarlarýný kontrol edin.");
 
 builder.Services.AddAuthentication(options =>
 {
@@ -103,8 +107,6 @@ app.UseCors("VueCorsPolicy");   //Cors izin politikasýný aktif eder
 app.UseAuthentication(); 
 
 app.UseAuthorization();  
-
-app.UseAuthorization();
 
 app.MapControllers();
 
